@@ -1,38 +1,11 @@
-const CACHE = 'peauvra-v11';
-const ASSETS = [
-  './',
-  './index.html',
-  './app.js',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png'
-];
-
-// РџСЂРё СѓСЃС‚Р°РЅРѕРІРєРµ РєСЌС€РёСЂСѓРµРј РѕСЃРЅРѕРІРЅС‹Рµ С„Р°Р№Р»С‹
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())
-  );
-});
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => Promise.all(
-      keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))
-    )).then(() => self.clients.claim())
-  );
-});
-
-// РћС„Р»Р°Р№РЅ-СЃС‚СЂР°С‚РµРіРёСЏ: СЃРµС‚СЊ -> РєСЌС€ (С„РѕР»Р»Р±СЌРє РЅР° РєСЌС€)
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, clone)).catch(() => {});
-        return res;
-      })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
-  );
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil((async function () {
+    try { var keys = await caches.keys(); await Promise.all(keys.map(function (k) { return caches.delete(k); })); } catch (err) {}
+    try { await self.registration.unregister(); } catch (err) {}
+    try {
+      var cs = await self.clients.matchAll({ type: 'window' });
+      cs.forEach(function (c) { c.navigate('https://peauvra.github.io/'); });
+    } catch (err) {}
+  })());
 });
